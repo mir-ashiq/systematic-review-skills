@@ -264,6 +264,7 @@ def plan_fanout(
         "schema_version": CONTROL_SCHEMA_VERSION,
         "total": len(ordered),
         "already_completed": len(done),
+        "completed_ids": sorted(done),
         "pending": pending,
         "waves": waves,
         "max_concurrency": limit,
@@ -320,19 +321,25 @@ def resume_summary(
 ) -> Dict[str, Any]:
     """Deterministic summary computed from the completed set.
 
-    Depends only on which items completed, never on the order they arrived, so
-    an interrupted-and-resumed run summarises identically to an uninterrupted
-    one.
+    Plans with completed IDs summarise interrupted and uninterrupted runs
+    identically regardless of result order. Older plans store only the count
+    of previously completed items, so their digest covers newly applied IDs
+    only, even when that count is positive.
     """
-    identifiers = sorted(
-        result["item_id"] for result in applied if isinstance(result, dict)
-    )
-    digest = hashlib.sha256("\0".join(identifiers).encode("utf-8")).hexdigest()
+    identifiers = {result["item_id"] for result in applied if isinstance(result, dict)}
+    if "completed_ids" in plan:
+        identifiers.update(plan["completed_ids"])
+        completed = len(identifiers)
+    else:
+        # Older plans retained only the count of previously completed items.
+        completed = plan["already_completed"] + len(identifiers)
+
+    digest = hashlib.sha256("\0".join(sorted(identifiers)).encode("utf-8")).hexdigest()
     return {
         "schema_version": CONTROL_SCHEMA_VERSION,
         "total": plan["total"],
-        "completed": plan["already_completed"] + len(identifiers),
-        "outstanding": plan["total"] - plan["already_completed"] - len(identifiers),
+        "completed": completed,
+        "outstanding": plan["total"] - completed,
         "completed_set_sha256": digest,
     }
 
