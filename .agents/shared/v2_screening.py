@@ -19,8 +19,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from v2_runtime import SCHEMA_VERSION, V2ContractError, validate_decision_record
 
@@ -97,21 +98,25 @@ def load(path: str) -> Any:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def main() -> int:
+def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reviewer_a")
     parser.add_argument("--reviewer-b")
     parser.add_argument("--human")
     parser.add_argument("--output", required=True)
-    args = parser.parse_args()
-    result = resolve_screening(
-        load(args.reviewer_a),
-        load(args.reviewer_b) if args.reviewer_b else None,
-        load(args.human) if args.human else None,
-    )
-    rendered = json.dumps(result, indent=2) + "\n"
-    Path(args.output).write_text(rendered, encoding="utf-8")
-    print(rendered, end="")
+    args = parser.parse_args(argv)
+    try:
+        result = resolve_screening(
+            load(args.reviewer_a),
+            load(args.reviewer_b) if args.reviewer_b else None,
+            load(args.human) if args.human else None,
+        )
+        rendered = json.dumps(result, indent=2) + "\n"
+        Path(args.output).write_text(rendered, encoding="utf-8")
+        print(rendered, end="")
+    except (ValueError, OSError) as exc:
+        print(json.dumps({"error": str(exc)}, ensure_ascii=True), file=sys.stderr)
+        return 1
     return 0
 
 

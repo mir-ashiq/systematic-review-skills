@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
+from typing import Iterable
 
 from v2_runtime import register_issue, resolve_issue
 
@@ -32,7 +34,7 @@ def write(path: str, value) -> None:
     Path(path).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
 
 
-def main() -> int:
+def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     register = sub.add_parser("register")
@@ -43,16 +45,20 @@ def main() -> int:
     resolve.add_argument("corrected_ref")
     resolve.add_argument("dependency_graph")
     resolve.add_argument("output")
-    args = parser.parse_args()
-    if args.command == "register":
-        result = register_issue(load(args.issue))
-    else:
-        result = resolve_issue(
-            load(args.issue), corrected_ref=args.corrected_ref,
-            dependency_graph=load(args.dependency_graph)
-        )
-    write(args.output, result)
-    print(json.dumps(result, indent=2))
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "register":
+            result = register_issue(load(args.issue))
+        else:
+            result = resolve_issue(
+                load(args.issue), corrected_ref=args.corrected_ref,
+                dependency_graph=load(args.dependency_graph)
+            )
+        write(args.output, result)
+        print(json.dumps(result, indent=2))
+    except (ValueError, OSError) as exc:
+        print(json.dumps({"error": str(exc)}, ensure_ascii=True), file=sys.stderr)
+        return 1
     return 0
 
 

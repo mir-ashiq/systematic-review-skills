@@ -27,6 +27,7 @@ import argparse
 import copy
 import hashlib
 import json
+import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable
@@ -338,21 +339,25 @@ def main(argv: Iterable[str] | None = None) -> int:
     affected.add_argument("owner_ref")
     affected.add_argument("graph")
     args = parser.parse_args(argv)
-    if args.command == "validate-config":
-        value = validate_review_config(_read_json(args.input))
-    elif args.command == "validate-decision":
-        value = validate_decision_record(_read_json(args.input))
-    elif args.command == "validate-phase":
-        value = validate_phase_result(_read_json(args.input))
-    elif args.command == "approve":
-        value = approve_milestone(_read_json(args.subject), _read_json(args.approval))
-        _write_json(args.output, value)
-    elif args.command == "import-v1":
-        value = import_v1_artifact(args.kind, _read_json(args.input), source_sha256=args.source_sha256)
-        _write_json(args.output, value)
-    else:
-        value = affected_refs(args.owner_ref, _read_json(args.graph))
-    print(json.dumps(value, indent=2, ensure_ascii=False))
+    try:
+        if args.command == "validate-config":
+            value = validate_review_config(_read_json(args.input))
+        elif args.command == "validate-decision":
+            value = validate_decision_record(_read_json(args.input))
+        elif args.command == "validate-phase":
+            value = validate_phase_result(_read_json(args.input))
+        elif args.command == "approve":
+            value = approve_milestone(_read_json(args.subject), _read_json(args.approval))
+            _write_json(args.output, value)
+        elif args.command == "import-v1":
+            value = import_v1_artifact(args.kind, _read_json(args.input), source_sha256=args.source_sha256)
+            _write_json(args.output, value)
+        else:
+            value = affected_refs(args.owner_ref, _read_json(args.graph))
+        print(json.dumps(value, indent=2, ensure_ascii=False))
+    except (ValueError, OSError) as exc:
+        print(json.dumps({"error": str(exc)}, ensure_ascii=True), file=sys.stderr)
+        return 1
     return 0
 
 

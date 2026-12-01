@@ -7,6 +7,12 @@ and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Fixed
+
+- V2 runtime, screening, corrections, and benchmark commands report file,
+  JSON, and contract errors as JSON on stderr. Benchmark errors exit with
+  status 2, and `BLOCKED` results still exit with status 1.
+
 ## [0.3.1] - 2026-11-27
 
 ### Added

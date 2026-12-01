@@ -20,8 +20,9 @@ from __future__ import annotations
 import argparse
 import json
 import statistics
+import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 
 CRITICAL_FLAGS = {
@@ -228,7 +229,7 @@ def _load(path: str) -> Any:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def main() -> int:
+def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gold", required=True)
     parser.add_argument("--v1-run", required=True)
@@ -236,15 +237,19 @@ def main() -> int:
     parser.add_argument("--v1-efficiency", required=True)
     parser.add_argument("--v2-efficiency", required=True)
     parser.add_argument("--output")
-    args = parser.parse_args()
-    result = release_gate(
-        _load(args.gold), _load(args.v1_run), _load(args.v2_run),
-        _load(args.v1_efficiency), _load(args.v2_efficiency)
-    )
-    rendered = json.dumps(result, indent=2) + "\n"
-    if args.output:
-        Path(args.output).write_text(rendered, encoding="utf-8")
-    print(rendered, end="")
+    args = parser.parse_args(argv)
+    try:
+        result = release_gate(
+            _load(args.gold), _load(args.v1_run), _load(args.v2_run),
+            _load(args.v1_efficiency), _load(args.v2_efficiency)
+        )
+        rendered = json.dumps(result, indent=2) + "\n"
+        if args.output:
+            Path(args.output).write_text(rendered, encoding="utf-8")
+        print(rendered, end="")
+    except (ValueError, OSError) as exc:
+        print(json.dumps({"error": str(exc)}, ensure_ascii=True), file=sys.stderr)
+        return 2
     return 0 if result["release_status"] == "PASS" else 1
 
 
