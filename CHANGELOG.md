@@ -7,6 +7,12 @@ and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+
+- A test that fails when a CHANGELOG release heading has no matching link
+  reference, or a link points at the wrong compare range, thanks
+  @Aadithya-kl (#34).
+
 ### Fixed
 
 - V2 runtime, screening, corrections, and benchmark commands report file,

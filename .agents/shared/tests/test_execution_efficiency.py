@@ -20,6 +20,7 @@ Fake clocks and fixture records throughout. No test here makes a network call.
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 import sys
 import unittest
@@ -244,6 +245,17 @@ class FanoutAndResumeTests(unittest.TestCase):
 
         self.assertEqual(complete["completed"], summary["completed"])
         self.assertEqual(0, summary["outstanding"])
+        self.assertEqual(complete["completed_set_sha256"], summary["completed_set_sha256"])
+
+    def test_legacy_plan_summarises_previously_completed_items_by_count(self):
+        plan = plan_fanout(["A", "B"], completed=["A"], max_concurrency=2)
+        plan.pop("completed_ids", None)
+        applied = apply_results(plan, [{"item_id": "B", "decision": "retain"}])
+        summary = resume_summary(plan, applied["applied"])
+
+        self.assertEqual(2, summary["completed"])
+        self.assertEqual(0, summary["outstanding"])
+        self.assertEqual(hashlib.sha256(b"B").hexdigest(), summary["completed_set_sha256"])
 
     def test_completed_items_must_belong_to_the_population(self):
         with self.assertRaisesRegex(ExecutionControlError, "absent from the population"):
@@ -420,6 +432,38 @@ class CommandLineTests(unittest.TestCase):
             [row["item_id"] for row in applied["applied"]],
         )
         self.assertTrue(applied["complete"])
+
+    def test_resumed_fanout_saves_completed_ids_and_ingests_pending_results(self):
+        import json
+
+        packets = self.root / "packets.jsonl"
+        packets.write_text("A\nB\nC\n", encoding="utf-8")
+        completed = self.root / "completed.txt"
+        completed.write_text("C\nA\n", encoding="utf-8")
+        plan_path = self.root / "fanout.json"
+        planned = self.run_cli(
+            "plan-fanout",
+            "--packets", str(packets),
+            "--completed", str(completed),
+            "--output", str(plan_path),
+        )
+        self.assertEqual(0, planned.returncode, planned.stderr)
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        self.assertEqual(["A", "C"], plan["completed_ids"])
+
+        results = self.root / "results.jsonl"
+        results.write_text('{"item_id": "B", "decision": "include"}\n', encoding="utf-8")
+        applied_path = self.root / "applied.json"
+        ingested = self.run_cli(
+            "ingest",
+            "--plan", str(plan_path),
+            "--results", str(results),
+            "--output", str(applied_path),
+        )
+        self.assertEqual(0, ingested.returncode, ingested.stderr)
+        self.assertIn("INGESTED 1; outstanding 0", ingested.stdout)
+        applied = json.loads(applied_path.read_text(encoding="utf-8"))
+        self.assertEqual(["B"], [row["item_id"] for row in applied["applied"]])
 
     def test_plan_refuses_to_overwrite_an_existing_output(self):
         packets = self.root / "packets.jsonl"
