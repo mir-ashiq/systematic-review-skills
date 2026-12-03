@@ -29,7 +29,9 @@ SHARED = ROOT / ".agents" / "shared"
 sys.path.insert(0, str(SHARED))
 
 from artifact_ref import canonical_json_sha256, make_artifact_ref
-from assurance_chain import derive_prisma_counts
+from assurance_chain import (
+    ChainError, derive_prisma_counts, validate_prisma_identities, verify_derived_prisma,
+)
 from prisma_flow import FORMATS, render
 
 
@@ -38,6 +40,9 @@ class PrismaFlowTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.folder = Path(self.temp.name)
+        self.document = self.make_document()
+
+    def make_document(self, *, zero_counts=False):
         documents = {
             "PHASE8_DEDUPLICATION": {
                 "records_imported": 123, "duplicate_records_removed": 12},
@@ -51,15 +56,18 @@ class PrismaFlowTests(unittest.TestCase):
         }
         sources = []
         for role, document in documents.items():
+            if zero_counts:
+                document = dict.fromkeys(document, 0)
             path = self.folder / f"{role}.json"
             path.write_text(json.dumps(document), encoding="utf-8")
             sources.append({"role": role, "document": document,
                             "ref": make_artifact_ref(str(path), role, "1", "LOCKED")})
-        self.document = {"flow_counts": derive_prisma_counts(sources, adjustments=[{
+        adjustments = [] if zero_counts else [{
             "count": "records_removed_other_reasons", "value": 3,
             "reason": "Fictional adjustment", "approved_by": "Test fixture",
             "approved_at": "2026-01-01",
-        }])}
+        }]
+        return {"flow_counts": derive_prisma_counts(sources, adjustments=adjustments)}
 
     def with_breakdowns(self):
         value = copy.deepcopy(self.document)
@@ -228,6 +236,40 @@ class PrismaFlowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "artifact hash mismatch"):
             render(self.document)
 
+    def test_rehashed_counts_must_match_derivation(self):
+        block = self.document["flow_counts"]
+        block["counts"]["studies_included"] -= 1
+        validate_prisma_identities(block["counts"])
+        self.rehash(self.document)
+        with self.assertRaises(ChainError):
+            verify_derived_prisma(block)
+
+    def test_rehashed_derivation_must_match_source_and_adjustments(self):
+        block = self.document["flow_counts"]
+        row = next(row for row in block["derivation"]
+                   if row["count"] == "records_removed_other_reasons")
+        row["adjustments"][0]["value"] -= 1
+        self.rehash(self.document)
+        with self.assertRaisesRegex(ChainError, "source value plus adjustments"):
+            verify_derived_prisma(block)
+
+    def test_rehashed_derivation_rows_cannot_borrow_other_counts(self):
+        block = self.document["flow_counts"]
+        rows = {row["count"]: row for row in block["derivation"]}
+        rows["records_removed_other_reasons"]["source_value"] = 1
+        self.rehash(self.document)
+        with self.assertRaisesRegex(ChainError, "source_value 0"):
+            verify_derived_prisma(block)
+
+        block = self.make_document()["flow_counts"]
+        rows = {row["count"]: row for row in block["derivation"]}
+        rows["reports_included"]["adjustments"].append({
+            "count": "studies_included", "value": 1, "reason": "Fictional",
+            "approved_by": "Test fixture", "approved_at": "2026-01-01"})
+        self.rehash({"flow_counts": block})
+        with self.assertRaisesRegex(ChainError, "may only adjust"):
+            verify_derived_prisma(block)
+
     def test_breakdowns_must_sum_to_the_corresponding_total(self):
         for key, total in (("records_by_source", "records_identified"),
                            ("reports_excluded_reasons", "reports_excluded")):
@@ -251,9 +293,7 @@ class PrismaFlowTests(unittest.TestCase):
                         render(document)
 
     def test_empty_breakdowns_and_zero_counts(self):
-        document = copy.deepcopy(self.document)
-        document["flow_counts"]["counts"] = dict.fromkeys(document["flow_counts"]["counts"], 0)
-        self.rehash(document)
+        document = self.make_document(zero_counts=True)
         document.update(records_by_source=[], reports_excluded_reasons=[])
         for format in FORMATS:
             self.assertIn("n = 0", render(document, format))

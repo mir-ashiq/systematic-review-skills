@@ -314,6 +314,34 @@ def verify_derived_prisma(value: Any) -> Dict[str, int]:
         verify_artifact_ref(_object(source, "flow_counts.sources[]").get("ref"))
     counts = _object(block.get("counts"), "flow_counts.counts")
     validate_prisma_identities(counts)
+    derivation = block.get("derivation")
+    if not isinstance(derivation, list) or len(derivation) != len(counts):
+        raise ChainError("flow_counts.derivation must contain exactly one row per count")
+    seen = set()
+    for index, row in enumerate(derivation):
+        where = f"flow_counts.derivation[{index}]"
+        _object(row, where)
+        name = _text(row.get("count"), f"{where}.count")
+        if name not in counts:
+            raise ChainError(f"{where} has unknown count {name!r}")
+        if name in seen:
+            raise ChainError(f"{where} has duplicate count {name!r}")
+        seen.add(name)
+        row_value = _integer(row.get("value"), f"{where}.value")
+        source_value = _integer(row.get("source_value"), f"{where}.source_value")
+        if name in ADJUSTMENT_ONLY_COUNTS and source_value != 0:
+            raise ChainError(f"{where} for {name!r} must have source_value 0")
+        adjustments = row.get("adjustments")
+        if not isinstance(adjustments, list):
+            raise ChainError(f"{where}.adjustments must be an array")
+        for adjustment in adjustments:
+            if not isinstance(adjustment, dict) or adjustment.get("count") != name:
+                raise ChainError(f"{where}.adjustments may only adjust {name!r}")
+        adjusted, _ = _adjustment_total(adjustments, name)
+        if row_value != source_value + adjusted:
+            raise ChainError(f"{where} value for {name!r} does not equal source value plus adjustments")
+        if row_value != counts[name]:
+            raise ChainError(f"{where} value for {name!r} does not match flow_counts.counts")
     return counts
 
 

@@ -20,6 +20,9 @@ and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html)
   status 2, and `BLOCKED` results still exit with status 1.
 - Workspace lifecycle records reject impossible calendar timestamps, such as
   29 February in a non-leap year.
+- PRISMA flow-count verification refuses a block whose published counts do
+  not match its own derivation rows, or whose rows do not equal their source
+  value plus approved adjustments, even when the block hash was refreshed.
 
 ## [0.3.1] - 2026-11-27
 
