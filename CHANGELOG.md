@@ -18,6 +18,8 @@ and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html)
 - V2 runtime, screening, corrections, and benchmark commands report file,
   JSON, and contract errors as JSON on stderr. Benchmark errors exit with
   status 2, and `BLOCKED` results still exit with status 1.
+- Workspace lifecycle records reject impossible calendar timestamps, such as
+  29 February in a non-leap year.
 
 ## [0.3.1] - 2026-11-27
 

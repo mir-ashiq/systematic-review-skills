@@ -225,10 +225,13 @@ def validate_identifier(value: Any, field: str) -> str:
 def validate_timestamp(value: Any, field: str) -> str:
     """Confirm ``value`` is an RFC 3339 UTC timestamp, as a recorded claim."""
     text = _text(value, field)
+    message = f"{field} must be a UTC timestamp like 2026-07-31T02:51:36Z: {text!r}"
     if not TIMESTAMP_PATTERN.fullmatch(text):
-        raise WorkspaceLifecycleError(
-            f"{field} must be a UTC timestamp like 2026-07-31T02:51:36Z: {text!r}"
-        )
+        raise WorkspaceLifecycleError(message)
+    try:
+        datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError as exc:
+        raise WorkspaceLifecycleError(message) from exc
     return text
 
 

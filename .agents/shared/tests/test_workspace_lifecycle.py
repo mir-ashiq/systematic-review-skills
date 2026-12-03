@@ -136,7 +136,19 @@ class PathDerivationTests(unittest.TestCase):
             wl.validate_timestamp("2026-07-31T02:51:36Z", "created_at"),
             "2026-07-31T02:51:36Z",
         )
-        for bad in ("2026-07-31", "2026-07-31T02:51:36+00:00", "now", ""):
+        self.assertEqual(
+            wl.validate_timestamp("2024-02-29T12:00:00Z", "created_at"),
+            "2024-02-29T12:00:00Z",
+        )
+        for bad in (
+            "2026-07-31",
+            "2026-07-31T02:51:36+00:00",
+            "now",
+            "",
+            "2025-02-29T12:00:00Z",
+            "2026-13-01T00:00:00Z",
+            "2026-07-31T24:00:00Z",
+        ):
             with self.assertRaises(wl.WorkspaceLifecycleError):
                 wl.validate_timestamp(bad, "created_at")
         for bad in (0, -1, True, "1", 1.0):
