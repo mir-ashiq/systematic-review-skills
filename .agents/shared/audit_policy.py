@@ -125,12 +125,17 @@ def probability_zero_found(N: int, K: int, n: int) -> Fraction:
 
 def probability_at_most(N: int, K: int, n: int, k: int) -> Fraction:
     """P(X <= k | N, K, n) for the hypergeometric distribution, exactly."""
+    _integer(N, "N")
+    _integer(K, "K")
+    _integer(n, "n")
     _integer(k, "k")
+    if n > N:
+        raise AuditPolicyError("sample size cannot exceed the population")
+    if K > N:
+        raise AuditPolicyError("bad-item count cannot exceed the population")
     if k >= min(K, n):
         return Fraction(1)
     denominator = _binomial(N, n)
-    if denominator == 0:
-        raise AuditPolicyError("invalid hypergeometric parameters")
     total = Fraction(0)
     for observed in range(k + 1):
         total += Fraction(

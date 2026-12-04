@@ -13,6 +13,10 @@ and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html)
   table, figure, or paragraph as the source locator that full-text Tier 1 and
   Tier 2 evidence require. Booleans, empty lists, and objects no longer count
   as a locator either; a list or object used to raise a `TypeError` (#45).
+- `probability_at_most` now rejects a sample larger than the population or a
+  bad-item count larger than the population, and checks that `N`, `K`, and `n`
+  are non-negative integers, as `probability_zero_found` already did. It used
+  to return 1 for such impossible inputs (#PRNUM).
 
 ## [0.3.2] - 2026-12-04
 

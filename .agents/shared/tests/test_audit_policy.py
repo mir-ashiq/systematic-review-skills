@@ -47,6 +47,7 @@ from audit_policy import (  # noqa: E402
     evaluate_two_stage,
     frozen_permutation,
     plan_audit,
+    probability_at_most,
     probability_zero_found,
     sample_size_exact,
     select_seeded_sample,
@@ -116,6 +117,30 @@ class ExactSizingTests(unittest.TestCase):
         for bad in (0, 1, -0.1, 1.5, True):
             with self.assertRaises(AuditPolicyError):
                 sample_size_exact(100, 3, bad)
+
+
+class ProbabilityAtMostTests(unittest.TestCase):
+    def test_sample_size_cannot_exceed_population(self):
+        with self.assertRaisesRegex(
+            AuditPolicyError, "sample size cannot exceed the population"
+        ):
+            probability_at_most(4, 1, 5, 1)
+
+    def test_bad_item_count_cannot_exceed_population(self):
+        with self.assertRaisesRegex(
+            AuditPolicyError, "bad-item count cannot exceed the population"
+        ):
+            probability_at_most(4, 5, 1, 1)
+
+    def test_population_must_be_a_nonnegative_integer(self):
+        for population in (-1, 4.5):
+            with self.subTest(population=population):
+                with self.assertRaisesRegex(AuditPolicyError, "N must be an integer >= 0"):
+                    probability_at_most(population, 1, 1, 1)
+
+    def test_exact_probability(self):
+        # Of the six possible pairs, one contains zero bad items and four contain one.
+        self.assertEqual(Fraction(1 + 4, 6), probability_at_most(4, 2, 2, 1))
 
 
 class UpperBoundTests(unittest.TestCase):
