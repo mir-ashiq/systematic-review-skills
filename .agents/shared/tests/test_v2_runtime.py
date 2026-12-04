@@ -60,6 +60,28 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(V2ContractError, "unsupported module"):
             validate_review_config(value)
 
+    def test_paid_api_authorized_accepts_true_and_false(self):
+        for value in (True, False):
+            with self.subTest(value=value):
+                config = self.sample()
+                config["ai_policy"]["paid_api_authorized"] = value
+                checked = validate_review_config(config)
+                self.assertIs(value, checked["ai_policy"]["paid_api_authorized"])
+
+    def test_paid_api_authorized_must_be_a_boolean(self):
+        for value in (0, 1, 0.0, 1.0, "true", None, [], {}):
+            with self.subTest(value=value):
+                config = self.sample()
+                config["ai_policy"]["paid_api_authorized"] = value
+                with self.assertRaisesRegex(V2ContractError, "paid_api_authorized must be boolean"):
+                    validate_review_config(config)
+
+    def test_paid_api_authorized_is_required(self):
+        config = self.sample()
+        del config["ai_policy"]["paid_api_authorized"]
+        with self.assertRaisesRegex(V2ContractError, "paid_api_authorized must be boolean"):
+            validate_review_config(config)
+
 
 class EvidencePolicyTests(unittest.TestCase):
     def record(self, decision="include", tier=0, stage="full_text_screening"):

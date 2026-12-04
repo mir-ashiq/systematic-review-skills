@@ -124,7 +124,7 @@ def validate_review_config(value: Any) -> dict[str, Any]:
     policy = _mapping(config.get("ai_policy"), "review_config.ai_policy")
     if policy.get("posture") != "AI_FIRST_RISK_BASED":
         raise V2ContractError("review_config.ai_policy.posture must be AI_FIRST_RISK_BASED")
-    if policy.get("paid_api_authorized") not in {True, False}:
+    if not isinstance(policy.get("paid_api_authorized"), bool):
         raise V2ContractError("paid_api_authorized must be boolean")
     return config
 
