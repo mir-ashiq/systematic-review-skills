@@ -7,6 +7,8 @@ and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-04
+
 ### Added
 
 - A test that fails when a CHANGELOG release heading has no matching link
@@ -17,12 +19,15 @@ and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html)
 
 - V2 runtime, screening, corrections, and benchmark commands report file,
   JSON, and contract errors as JSON on stderr. Benchmark errors exit with
-  status 2, and `BLOCKED` results still exit with status 1.
+  status 2, and `BLOCKED` results still exit with status 1 (#40).
+- A resumed fan-out run now reports the same `completed_set_sha256` as an
+  uninterrupted one, by hashing the union of previously completed and newly
+  applied IDs (#41).
 - Workspace lifecycle records reject impossible calendar timestamps, such as
-  29 February in a non-leap year.
+  29 February in a non-leap year (#42).
 - PRISMA flow-count verification refuses a block whose published counts do
   not match its own derivation rows, or whose rows do not equal their source
-  value plus approved adjustments, even when the block hash was refreshed.
+  value plus approved adjustments, even when the block hash was refreshed (#43).
 
 ## [0.3.1] - 2026-11-27
 
@@ -130,7 +135,8 @@ First public release.
 - This release replaces the previous private licence. Public terms are the
   Apache License, Version 2.0. Copyright 2026 Ooi Pin Jun.
 
-[Unreleased]: https://github.com/pinjun99/systematic-review-skills/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/pinjun99/systematic-review-skills/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/pinjun99/systematic-review-skills/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/pinjun99/systematic-review-skills/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/pinjun99/systematic-review-skills/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/pinjun99/systematic-review-skills/compare/v0.1.0...v0.2.0
