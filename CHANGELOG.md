@@ -16,7 +16,7 @@ and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html)
 - `probability_at_most` now rejects a sample larger than the population or a
   bad-item count larger than the population, and checks that `N`, `K`, and `n`
   are non-negative integers, as `probability_zero_found` already did. It used
-  to return 1 for such impossible inputs (#PRNUM).
+  to return 1 for such impossible inputs (#46).
 
 ## [0.3.2] - 2026-12-04
 
