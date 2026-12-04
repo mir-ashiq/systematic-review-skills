@@ -129,6 +129,13 @@ def validate_review_config(value: Any) -> dict[str, Any]:
     return config
 
 
+def _is_locator(value: Any) -> bool:
+    """A locator is a non-blank string or a number such as a page; nothing else."""
+    if isinstance(value, str):
+        return bool(value.strip())
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
 def validate_evidence_ref(value: Any, tier: int, *, stage: str) -> dict[str, Any]:
     if tier not in EVIDENCE_TIERS:
         raise V2ContractError("evidence tier must be 0, 1, or 2")
@@ -138,7 +145,7 @@ def validate_evidence_ref(value: Any, tier: int, *, stage: str) -> dict[str, Any
     if ref.get("verified") is not True:
         raise V2ContractError("evidence_ref.verified must be true")
     locator_fields = ("page", "section", "table", "figure", "paragraph")
-    has_locator = any(ref.get(field) not in {None, ""} for field in locator_fields)
+    has_locator = any(_is_locator(ref.get(field)) for field in locator_fields)
     if tier == 1 and stage == "full_text_screening" and not has_locator:
         raise V2ContractError("full-text Tier 1 evidence requires a source locator")
     if tier == 2 and not has_locator:

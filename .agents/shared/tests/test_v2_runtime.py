@@ -102,6 +102,26 @@ class EvidencePolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(V2ContractError, "requires a source locator"):
             validate_decision_record(value)
 
+    def test_blank_locator_does_not_count_as_a_locator(self):
+        for blank in ("", "   ", "\t\n", [], {}, False):
+            with self.subTest(locator=blank):
+                value = self.record("exclude", 1)
+                value["evidence"] = [{
+                    "source_id": "P1", "text_span": "Wrong population",
+                    "section": blank, "verified": True
+                }]
+                with self.assertRaisesRegex(V2ContractError, "requires a source locator"):
+                    validate_decision_record(value)
+
+    def test_tier_two_evidence_rejects_a_whitespace_locator(self):
+        value = self.record("uncertain", 2)
+        value["evidence"] = [{
+            "source_id": "P1", "text_span": "Quoted result",
+            "section": "   ", "verified": True
+        }]
+        with self.assertRaisesRegex(V2ContractError, "precise source locator"):
+            validate_decision_record(value)
+
     def test_title_abstract_exclusion_uses_text_span_without_page(self):
         value = self.record("exclude", 1, "title_abstract_screening")
         value["evidence"] = [{"source_id": "C1", "text_span": "This mouse study", "verified": True}]

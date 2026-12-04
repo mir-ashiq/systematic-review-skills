@@ -7,6 +7,13 @@ and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Fixed
+
+- Evidence validation no longer accepts a whitespace-only page, section,
+  table, figure, or paragraph as the source locator that full-text Tier 1 and
+  Tier 2 evidence require. Booleans, empty lists, and objects no longer count
+  as a locator either; a list or object used to raise a `TypeError`.
+
 ## [0.3.2] - 2026-12-04
 
 ### Added
