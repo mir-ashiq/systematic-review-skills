@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import statistics
 import sys
 from pathlib import Path
@@ -192,9 +193,13 @@ def efficiency_metrics(v1: dict[str, Any], v2: dict[str, Any]) -> dict[str, Any]
         "recomputation_reduction": 0.50,
     }
     for field, threshold in thresholds.items():
-        if metrics[field] < threshold:
+        if not math.isfinite(metrics[field]):
+            reasons.append(f"{field} is not a finite number")
+        elif metrics[field] < threshold:
             reasons.append(f"{field} is below {threshold:.0%}")
-    if metrics["approval_pauses"] > 5:
+    if not math.isfinite(metrics["approval_pauses"]):
+        reasons.append("approval pauses is not a finite number")
+    elif metrics["approval_pauses"] > 5:
         reasons.append("approval pauses exceed five")
     if metrics["phase_wide_rerun"]:
         reasons.append("a local correction triggered a phase-wide rerun")

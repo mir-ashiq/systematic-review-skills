@@ -24,6 +24,10 @@ and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html)
 - `resolve_issue` now strips whitespace from `owner_ref` before comparing it
   with the affected references. A padded owner such as `" study:S1 "` used to
   be listed in `stale_refs` even when nothing depended on it.
+- The V2 efficiency gate now fails when a measurement is not a finite
+  number. A NaN or infinite timing or token sample, or a NaN approval-pause
+  count, used to pass the gate with no reason, because comparisons with NaN
+  are always false.
 
 ## [0.3.2] - 2026-12-04
 

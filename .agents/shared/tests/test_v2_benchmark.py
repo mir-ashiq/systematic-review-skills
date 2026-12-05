@@ -103,6 +103,28 @@ class EfficiencyBenchmarkTests(unittest.TestCase):
         result = efficiency_metrics(v1, v2)
         self.assertTrue(result["passed"])
 
+    def test_nonfinite_measurement_fails_efficiency_gate(self):
+        v1 = {"mandatory_context": 10, "quotation_entries": 10, "tokens": [10],
+              "seconds": [10], "recomputed_records": 10}
+        v2 = {"mandatory_context": 5, "quotation_entries": 5, "tokens": [5],
+              "seconds": [float("nan")], "recomputed_records": 5,
+              "approval_pauses": 5}
+        result = efficiency_metrics(v1, v2)
+        self.assertFalse(result["passed"])
+        self.assertTrue(any("time_reduction" in reason
+                            for reason in result["reasons"]))
+
+    def test_nonfinite_approval_pauses_fail_efficiency_gate(self):
+        v1 = {"mandatory_context": 10, "quotation_entries": 10, "tokens": [10],
+              "seconds": [10], "recomputed_records": 10}
+        v2 = {"mandatory_context": 5, "quotation_entries": 5, "tokens": [5],
+              "seconds": [5], "recomputed_records": 5,
+              "approval_pauses": float("nan")}
+        result = efficiency_metrics(v1, v2)
+        self.assertFalse(result["passed"])
+        self.assertTrue(any("approval pauses" in reason
+                            for reason in result["reasons"]))
+
     def test_release_requires_science_and_efficiency(self):
         gold = json.loads(GOLD_PATH.read_text(encoding="utf-8"))
         run = perfect_run(gold)
