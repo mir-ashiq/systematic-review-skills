@@ -175,6 +175,32 @@ class PromotionSafetyTests(unittest.TestCase):
         self.assertEqual("PASS", result["release_status"])
         self.assertIs(result["promotion_allowed"], False)
 
+    def test_missing_decisions_block_release(self):
+        run = perfect_run(self.gold)
+        for record in run:
+            del record["decision"]
+        result = self.evaluate(run)
+        self.assertEqual(
+            sorted(case["case_id"] for case in self.gold),
+            sorted(result["scientific_metrics"]["v2"]["missing_decision_case_ids"]),
+        )
+        self.assertEqual(
+            0.0, result["scientific_metrics"]["v2"]["primary_exclusion_reason_accuracy"]
+        )
+        self.assertTrue(any("screening decision" in reason
+                            for reason in result["scientific_gate"]["reasons"]))
+        self.assertEqual("BLOCKED", result["release_status"])
+
+    def test_one_missing_decision_blocks_release(self):
+        run = perfect_run(self.gold)
+        del run[0]["decision"]
+        result = self.evaluate(run)
+        self.assertEqual(
+            ["CI-01"], result["scientific_metrics"]["v2"]["missing_decision_case_ids"]
+        )
+        self.assertFalse(result["scientific_gate"]["passed"])
+        self.assertEqual("BLOCKED", result["release_status"])
+
     def test_pending_benchmark_cannot_promote_even_without_synthetic_label(self):
         baseline = json.loads(
             (SHARED / "references" / "v2-baseline.json").read_text(encoding="utf-8")

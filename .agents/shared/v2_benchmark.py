@@ -86,6 +86,7 @@ def scientific_metrics(
     missing = sorted(set(expected) - set(actual))
     extra = sorted(set(actual) - set(expected))
     false_exclusions: list[str] = []
+    missing_decisions: list[str] = []
     critical_errors: list[dict[str, str]] = []
     exclusion_total = exclusion_correct = 0
     critical_fields_total = critical_fields_correct = 0
@@ -98,11 +99,16 @@ def scientific_metrics(
             continue
         gold_decision = gold_case.get("decision")
         decision = run.get("decision")
+        if decision not in {"include", "exclude", "uncertain"}:
+            missing_decisions.append(case_id)
         if decision == "exclude" and gold_decision != "exclude":
             false_exclusions.append(case_id)
-        if gold_decision == "exclude" and decision == "exclude":
+        if gold_decision == "exclude":
             exclusion_total += 1
-            exclusion_correct += run.get("primary_reason_code") == gold_case.get("primary_reason_code")
+            exclusion_correct += (
+                decision == "exclude"
+                and run.get("primary_reason_code") == gold_case.get("primary_reason_code")
+            )
         for flag in sorted(CRITICAL_FLAGS):
             if run.get(flag) is True:
                 critical_errors.append({"case_id": case_id, "error": flag})
@@ -122,6 +128,7 @@ def scientific_metrics(
         "case_count": len(expected),
         "missing_case_ids": missing,
         "extra_case_ids": extra,
+        "missing_decision_case_ids": missing_decisions,
         "false_exclusion_case_ids": false_exclusions,
         "critical_errors": critical_errors,
         "primary_exclusion_reason_accuracy": (
@@ -139,6 +146,8 @@ def scientific_gate(candidate: dict[str, Any], v1: dict[str, Any]) -> dict[str, 
     reasons: list[str] = []
     if candidate["missing_case_ids"]:
         reasons.append("candidate is missing benchmark cases")
+    if candidate["missing_decision_case_ids"]:
+        reasons.append("candidate supplies no screening decision for at least one case")
     if candidate["false_exclusion_case_ids"]:
         reasons.append("candidate falsely excluded at least one study")
     if candidate["critical_errors"]:
